@@ -1,262 +1,245 @@
-let dataset = window.VIZUARA_REVIEW_DATA || { stats: {}, reviews: [] };
-let allReviews = dataset.reviews;
-let writtenReviews = allReviews.filter((review) => review.text || review.title);
-let videoReviews = allReviews.filter((review) => review.videoUrl);
+// Reviews and videos are rendered into the HTML on the server (api/page.js) so
+// crawlers can read all of them. This script only trims what is *shown* at first
+// (a few reviews, a few videos) and wires up "show more" and the filter tabs.
+// Without JavaScript, everything is simply visible.
 
-const themeDefinitions = [
-  {
-    label: "Research",
-    terms: ["research", "paper", "publication", "researcher"],
-    note: "Learners mention papers, independent research, publications, and research-grade depth.",
-  },
-  {
-    label: "LLMs",
-    terms: ["llm", "large language model", "token", "genai"],
-    note: "Reviews include LLM fundamentals, token prediction, context engineering, and GenAI systems.",
-  },
-  {
-    label: "RAG",
-    terms: ["rag", "chunking", "embedding", "vector"],
-    note: "Production RAG, chunking, embeddings, vector databases, and deployment show up often.",
-  },
-  {
-    label: "Practical",
-    terms: ["practical", "coding", "assignment", "hands on", "hands-on"],
-    note: "Learners consistently value coding, assignments, live demos, and usable engineering trade-offs.",
-  },
-  {
-    label: "Agents",
-    terms: ["agent", "agentic", "tool calling", "autonomous"],
-    note: "Agentic AI, tools, memory, frameworks, and production agent design are recurring themes.",
-  },
-  {
-    label: "Confidence",
-    terms: ["confidence", "confident", "self-assurance"],
-    note: "Several reviews describe gaining confidence to enter a new domain or build independently.",
-  },
-  {
-    label: "Hands-on",
-    terms: ["hands on", "hands-on", "implemented", "lab"],
-    note: "Hands-on work appears across robotics, GPU systems, RAG, coding agents, and vision.",
-  },
-  {
-    label: "Robotics",
-    terms: ["robot", "robotics", "physical ai", "autonomy"],
-    note: "Robot learning, SO-101 arms, Physical AI, autonomy, and field robotics appear in reviews.",
-  },
-];
-
-const themeBoard = document.querySelector("#themeBoard");
-const reviewGrid = document.querySelector("#reviewGrid");
-const videoGallery = document.querySelector("#videoGallery");
 const filterButtons = document.querySelectorAll("[data-filter]");
+const reviewGrid = document.querySelector("#reviewGrid");
+const reviewCards = [...reviewGrid.querySelectorAll(".review-card")];
+const reviewCount = document.querySelector("#reviewCount");
+const reviewEmpty = document.querySelector("#reviewEmpty");
+const reviewMore = document.querySelector("#reviewMore");
 
-function initials(name) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+const pageSize = Number(reviewGrid.dataset.pageSize) || 9;
+let activeFilter = "all";
+let visibleLimit = pageSize;
+
+function focusCard(card) {
+  if (!card) return;
+  card.tabIndex = -1;
+  card.focus({ preventScroll: true });
 }
 
-function stars(rating) {
-  if (!rating || rating <= 0) return "Rating not provided";
-  return "★★★★★".slice(0, Math.round(rating));
+// Clamp long reviews and add a "Read more" toggle only where the text is actually cut off.
+const clampCards = [...document.querySelectorAll(".review-card")];
+
+function enhanceCards() {
+  clampCards.forEach((card) => {
+    if (card.hidden) return;
+    const text = card.querySelector(".review-text");
+    if (!text) return;
+    let button = card.querySelector(".read-more");
+    const expanded = card.classList.contains("is-expanded");
+    const overflowing = text.scrollHeight > text.clientHeight + 1;
+    if (!button && (overflowing || expanded)) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "read-more";
+      button.setAttribute("aria-expanded", "false");
+      button.textContent = "Read more";
+      button.addEventListener("click", () => {
+        const open = card.classList.toggle("is-expanded");
+        button.setAttribute("aria-expanded", String(open));
+        button.textContent = open ? "Show less" : "Read more";
+      });
+      text.after(button);
+    } else if (button && !overflowing && !expanded) {
+      button.remove();
+    }
+  });
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
+function renderReviews() {
+  const matches = reviewCards.filter(
+    (card) => activeFilter === "all" || (card.dataset.tags || "").split(" ").includes(activeFilter),
+  );
+  const matchSet = new Set(matches);
+  reviewCards.forEach((card) => {
+    card.hidden = !matchSet.has(card) || matches.indexOf(card) >= visibleLimit;
+  });
+  reviewGrid.classList.remove("is-initial");
 
-function impactTags(review) {
-  const haystack = `${review.title} ${review.text} ${review.course}`.toLowerCase();
-  const tags = [];
-  if (/(clarity|clear|simple|understand|intuition|first principle|visual)/.test(haystack)) tags.push("clarity");
-  if (/(hands on|hands-on|coding|assignment|implemented|lab|practical)/.test(haystack)) tags.push("hands-on");
-  if (/(research|paper|publication|scientist|phd|arxiv)/.test(haystack)) tags.push("research");
-  if (/(production|deploy|system|scale|gpu|pipeline|industry|real-world|real world)/.test(haystack)) tags.push("production");
-  return [...new Set(tags)];
-}
-
-function reviewContent(review) {
-  if (review.text) return review.text;
-  if (review.title) return review.title;
-  if (review.hasVideo) return "";
-  return "Review entry included in the CSV export. No written testimonial text was provided in this row.";
-}
-
-function truncate(text, max = 620) {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max).trim()}...`;
-}
-
-function reviewBody(review) {
-  const content = reviewContent(review);
-  if (!content) return "";
-  if (content.length <= 620) return `<p>${escapeHtml(content)}</p>`;
-  return `
-    <p>${escapeHtml(truncate(content))}</p>
-    <details class="full-review">
-      <summary>Read full review</summary>
-      <p>${escapeHtml(content)}</p>
-    </details>
-  `;
-}
-
-function reviewVideo(review) {
-  if (!review.videoUrl) return "";
-  return `
-    <div class="video-wrap">
-      <video controls preload="metadata" playsinline>
-        <source src="${escapeHtml(review.videoUrl)}" type="video/mp4" />
-        Your browser does not support this video testimonial.
-      </video>
-    </div>
-  `;
-}
-
-function updateStats() {
-  const stats = dataset.stats || {};
-  document.querySelector("#totalReviews").textContent = stats.totalReviews ?? allReviews.length;
-  document.querySelector("#averageRating").textContent = (stats.averageRating ?? 0).toFixed
-    ? stats.averageRating.toFixed(2)
-    : stats.averageRating;
-  document.querySelector("#fiveStarReviews").textContent = stats.fiveStarReviews ?? "";
-  document.querySelector("#videoReviews").textContent = stats.videoReviews ?? "";
-}
-
-function setDataset(nextDataset) {
-  dataset = nextDataset || { stats: {}, reviews: [] };
-  allReviews = dataset.reviews || [];
-  writtenReviews = allReviews.filter((review) => review.text || review.title);
-  videoReviews = allReviews.filter((review) => review.videoUrl);
-}
-
-async function loadLiveDataset() {
-  try {
-    const response = await fetch("/api/reviews", { cache: "no-store" });
-    if (!response.ok) return;
-    const liveDataset = await response.json();
-    if (Array.isArray(liveDataset.reviews)) setDataset(liveDataset);
-  } catch {
-    // Keep the generated reviews-data.js fallback for local previews or API errors.
-  }
-}
-
-function renderThemes() {
-  const themes = themeDefinitions.map((theme) => ({
-    ...theme,
-    count: allReviews.filter((review) =>
-      theme.terms.some((term) => `${review.title} ${review.text} ${review.course}`.toLowerCase().includes(term)),
-    ).length,
-  }));
-  const max = Math.max(...themes.map((theme) => theme.count), 1);
-  themeBoard.innerHTML = themes
-    .map(
-      (theme) => `
-        <article class="theme-card">
-          <header>
-            <h3>${escapeHtml(theme.label)}</h3>
-            <strong>${theme.count}</strong>
-          </header>
-          <div class="meter" aria-hidden="true"><span style="width:${(theme.count / max) * 100}%"></span></div>
-          <p>${escapeHtml(theme.note)}</p>
-        </article>
-      `,
-    )
-    .join("");
-}
-
-function renderReviews(filter = "all") {
-  const visible =
-    filter === "all"
-      ? writtenReviews
-      : writtenReviews.filter((review) => impactTags(review).includes(filter));
-
-  reviewGrid.innerHTML = visible
-    .map((review) => {
-      const meta = [review.role, review.company].filter(Boolean).join(" · ");
-      const avatar = review.avatar
-        ? `<img src="${escapeHtml(review.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
-        : escapeHtml(initials(review.name));
-      const tags = impactTags(review);
-      const ratingLabel = review.rating && review.rating > 0 ? `${review.rating} out of 5 stars` : "Rating not provided";
-      return `
-        <article class="review-card ${review.hasVideo && !review.text ? "video-only" : ""}">
-          <div>
-            <div class="card-head">
-              <span class="course-pill">${escapeHtml(review.course)}</span>
-              <span class="stars" aria-label="${escapeHtml(ratingLabel)}">${escapeHtml(stars(review.rating))}</span>
-            </div>
-            ${review.title ? `<h3 class="review-title">${escapeHtml(review.title)}</h3>` : ""}
-            ${reviewVideo(review)}
-            ${reviewBody(review)}
-            <div class="tag-row">
-              ${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
-            </div>
-          </div>
-          <footer class="review-person">
-            <span class="avatar">${avatar}</span>
-            <span>
-              <span class="person-name">${escapeHtml(review.name)}</span>
-              <span class="person-meta">${escapeHtml(meta || `Review #${review.id}`)}</span>
-            </span>
-          </footer>
-        </article>
-      `;
-    })
-    .join("");
-}
-
-function renderVideoGallery() {
-  videoGallery.innerHTML = videoReviews
-    .map((review) => {
-      const meta = [review.role, review.company].filter(Boolean).join(" · ");
-      const avatar = review.avatar
-        ? `<img src="${escapeHtml(review.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
-        : escapeHtml(initials(review.name));
-      const ratingLabel = review.rating && review.rating > 0 ? `${review.rating} out of 5 stars` : "Rating not provided";
-      return `
-        <article class="video-card">
-          <div class="card-head">
-            <span class="course-pill">${escapeHtml(review.course)}</span>
-            <span class="stars" aria-label="${escapeHtml(ratingLabel)}">${escapeHtml(stars(review.rating))}</span>
-          </div>
-          ${reviewVideo(review)}
-          <footer class="review-person">
-            <span class="avatar">${avatar}</span>
-            <span>
-              <span class="person-name">${escapeHtml(review.name)}</span>
-              <span class="person-meta">${escapeHtml(meta || `Video review #${review.id}`)}</span>
-            </span>
-          </footer>
-        </article>
-      `;
-    })
-    .join("");
+  const shown = Math.min(visibleLimit, matches.length);
+  const remaining = matches.length - shown;
+  reviewCount.hidden = matches.length === 0;
+  reviewCount.textContent = `Showing ${shown} of ${matches.length} review${matches.length === 1 ? "" : "s"}`;
+  reviewEmpty.hidden = matches.length > 0;
+  reviewMore.hidden = remaining <= 0;
+  reviewMore.textContent = `Show ${Math.min(pageSize, remaining)} more reviews`;
+  enhanceCards();
+  return matches;
 }
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    filterButtons.forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    renderReviews(button.dataset.filter);
+    filterButtons.forEach((item) => {
+      item.classList.toggle("active", item === button);
+      item.setAttribute("aria-pressed", String(item === button));
+    });
+    activeFilter = button.dataset.filter;
+    visibleLimit = pageSize;
+    renderReviews();
   });
 });
 
-async function init() {
-  await loadLiveDataset();
-  updateStats();
-  renderThemes();
-  renderVideoGallery();
-  renderReviews();
+reviewMore.addEventListener("click", () => {
+  const previouslyShown = visibleLimit;
+  visibleLimit += pageSize;
+  const matches = renderReviews();
+  // The button may disappear after this click, so move focus to the first new card.
+  focusCard(matches[previouslyShown]);
+});
+
+renderReviews();
+
+// Web fonts can change line breaks after first paint; re-measure once they load.
+document.fonts?.ready.then(enhanceCards);
+
+let resizeFrame = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(enhanceCards);
+});
+
+// ---- Videos: a featured row, the rest behind a toggle ----
+const videoGallery = document.querySelector("#videoGallery");
+const videoToggle = document.querySelector("#videoToggle");
+const videoCards = [...videoGallery.querySelectorAll(".video-card")];
+const featuredCount = Number(videoGallery.dataset.featured) || 3;
+let videosExpanded = false;
+
+function renderVideos() {
+  videoCards.forEach((card, index) => {
+    const show = videosExpanded || index < featuredCount;
+    card.hidden = !show;
+    if (!show) return;
+    // Videos past the featured row start as preload="none"; load their first frame once shown.
+    card.querySelectorAll('video[preload="none"]').forEach((video) => {
+      video.preload = "metadata";
+      video.load();
+    });
+  });
+  videoGallery.classList.remove("is-initial");
+  videoToggle.hidden = videoCards.length <= featuredCount;
+  videoToggle.setAttribute("aria-expanded", String(videosExpanded));
+  videoToggle.textContent = videosExpanded ? "Show fewer videos" : `See all ${videoCards.length} videos`;
 }
 
-init();
+videoToggle.addEventListener("click", () => {
+  videosExpanded = !videosExpanded;
+  renderVideos();
+  if (videosExpanded) focusCard(videoCards[featuredCount]);
+  else videoGallery.scrollIntoView({ block: "start" });
+});
+
+renderVideos();
+
+// ---- Scroll-in reveal for the LinkedIn wall header (styles are in .js .reveal) ----
+const revealItems = [...document.querySelectorAll(".reveal")];
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -8% 0px" },
+  );
+  revealItems.forEach((item) => observer.observe(item));
+  // Safety net: never leave the content hidden if the observer is throttled or blocked.
+  setTimeout(() => revealItems.forEach((item) => item.classList.add("is-visible")), 6000);
+} else {
+  revealItems.forEach((item) => item.classList.add("is-visible"));
+}
+
+// ---- LinkedIn wall: start loading the embeds only when the wall is about to be seen ----
+const wallFrame = document.querySelector(".wall-frame");
+function loadWallEmbeds() {
+  // Columns hidden at this screen width (display: none) are skipped and picked up on resize.
+  document.querySelectorAll(".wall-col").forEach((column) => {
+    if (column.offsetParent === null) return;
+    column.querySelectorAll("iframe[data-src]").forEach((frame) => {
+      frame.src = frame.dataset.src;
+      frame.removeAttribute("data-src");
+    });
+  });
+}
+
+if (wallFrame) {
+  let wallNear = false;
+  const wallObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          wallNear = true;
+          loadWallEmbeds();
+          wallObserver.disconnect();
+        },
+        { rootMargin: "300px 0px" },
+      )
+    : null;
+  if (wallObserver) wallObserver.observe(wallFrame);
+  else {
+    wallNear = true;
+    loadWallEmbeds();
+  }
+  let wallResize = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(wallResize);
+    wallResize = requestAnimationFrame(() => wallNear && loadWallEmbeds());
+  });
+}
+
+// ---- Header: mobile menu and highlighting the section being read ----
+const siteNav = document.querySelector("#siteNav");
+const navToggle = document.querySelector("#navToggle");
+if (siteNav && navToggle) {
+  const setMenu = (open) => {
+    siteNav.classList.toggle("is-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+    navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  navToggle.addEventListener("click", () => setMenu(!siteNav.classList.contains("is-open")));
+  siteNav.querySelectorAll(".nav-links a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
+      setMenu(false);
+      navToggle.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!siteNav.contains(event.target)) setMenu(false);
+  });
+
+  const spyLinks = [...siteNav.querySelectorAll('.nav-links a[href^="#"]')]
+    .map((link) => ({ link, target: document.querySelector(link.getAttribute("href")) }))
+    .filter((item) => item.target);
+  // Every section counts (not only the ones with a nav link), so a section without a link clears the highlight.
+  const spySections = [...document.querySelectorAll("main section[id], #impact")];
+  let spyFrame = 0;
+  const updateActive = () => {
+    spyFrame = 0;
+    const line = 140;
+    let currentSection = null;
+    spySections.forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= line && rect.bottom > line) currentSection = section;
+    });
+    spyLinks.forEach((item) => {
+      const on = item.target === currentSection;
+      item.link.classList.toggle("is-active", on);
+      if (on) item.link.setAttribute("aria-current", "location");
+      else item.link.removeAttribute("aria-current");
+    });
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!spyFrame) spyFrame = requestAnimationFrame(updateActive);
+    },
+    { passive: true },
+  );
+  updateActive();
+}

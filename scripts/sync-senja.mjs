@@ -211,7 +211,7 @@ export async function buildPayload() {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const payload = await buildPayload();
-  writeFileSync("reviews-data.js", `window.VIZUARA_REVIEW_DATA = ${JSON.stringify(payload, null, 2)};\n`, "utf8");
+  writeFileSync("reviews-data.json", `${JSON.stringify(payload, null, 2)}\n`, "utf8");
   console.log(`Synced ${payload.reviews.length} public testimonials from Senja.`);
   console.log(payload.stats);
 }

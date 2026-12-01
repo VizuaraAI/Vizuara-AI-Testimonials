@@ -4,8 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start": "node scripts/dev-server.mjs",
+    "dev": "node --watch scripts/dev-server.mjs",
     "sync:senja": "node scripts/sync-senja.mjs",
-    "check": "node --check script.js && node --check scripts/sync-senja.mjs"
+    "check": "node --check script.js && node --check scripts/sync-senja.mjs && node --check scripts/dev-server.mjs && node --check lib/render.mjs && node --check lib/page.mjs && node --check lib/load-payload.mjs && node --check api/page.js"
   },
   "devDependencies": {}
 }

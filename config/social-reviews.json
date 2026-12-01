@@ -1,0 +1,79 @@
+[
+  {
+    "platform": "LinkedIn",
+    "name": "Srihari Mohan",
+    "date": "2026-11-28",
+    "url": "https://www.linkedin.com/posts/srihari-mohan-abb86b76_aiagents-agenticai-llm-ugcPost-7532410887945486336-zGJp/",
+    "text": "When DeepSeek shared their Super Agent design, I wanted to understand how it really works. The Vizuara Technologies Private Limited workshop (Thank you to Raj Abhijit Dandekar) on it gave me the base, and building on what I learned there, I made a small Bug Logging and resolution app […]",
+    "embed": "urn:li:ugcPost:7532410887945486336",
+    "height": 608
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Jaydeep Raijada",
+    "date": "2026-11-18",
+    "url": "https://www.linkedin.com/posts/jaydeep-raijada-b8a735119_i-rented-a-b200-thinking-machines-published-ugcPost-7528736065956757504-LPsg/",
+    "text": "I rented a B200! […] I spent the last two days understanding it with the help of Dr. Raj Abhijit Dandekar's workshop on the same topic. I then used his code to try and replicate his results on a single B200. It cost me around $14 on Modal.",
+    "embed": "urn:li:ugcPost:7528736065956757504",
+    "height": 607
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Sharvari Avhad",
+    "date": "2026-11-15",
+    "url": "https://www.linkedin.com/posts/sharvari-avhad-5b9a471b8_dreaming-agents-memory-ugcPost-7527759635173494786-ABuR/",
+    "text": "The smartest AI agents do their most important work at 3 AM 🌙 I learned this in my Enterprise AI Agents course: good agent memory isn't about remembering everything, it's about deciding what to keep. […]",
+    "embed": "urn:li:ugcPost:7527759635173494786",
+    "height": 548
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Dheeraj Varapana",
+    "meta": "Sappi",
+    "date": "2026-10-31",
+    "url": "https://www.linkedin.com/posts/dheerajvarapana_what-an-incredible-ai-tutor-created-by-vizuara-share-7522262011292999680-oCO_/",
+    "text": "What an incredible AI tutor created by Vizuara Technologies Private Limited. Can you believe this, this can generate interactive simulation right away for any concept. You guys are phenomenal. Thanks for wonderful training.",
+    "embed": "urn:li:share:7522262011292999680",
+    "height": 618
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Pratik Sonawane",
+    "meta": "PUV Soft Pvt Ltd",
+    "date": "2026-10-27",
+    "url": "https://www.linkedin.com/posts/pratik-sonawane22_llm-machinelearning-deeplearning-ugcPost-7520733586484908033-tNFE/",
+    "text": "I removed LayerNorm from a GPT model. It got better. Then I removed the residual connections. It learned almost nothing. Here's what 47 training runs taught me about transformers 👇 […] Huge thanks to Raj Abhijit Dandekar and Sreedath Panat for guiding throughout the course.",
+    "embed": "urn:li:ugcPost:7520733586484908033",
+    "height": 608
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Bhakti Prasad Swain",
+    "meta": "IIT Gandhinagar",
+    "date": "2026-09-14",
+    "url": "https://www.linkedin.com/posts/bhakti-prasad-swain-5026372a7_i-highly-recommend-this-for-anyone-studying-share-7505342001324896256-M_AI/",
+    "text": "I highly recommend this for anyone studying AI/ML. I went through Vizuara’s LLM from Scratch course on YouTube while I was taking my NLP course at IIT Gandhinagar, and I really appreciated the way they teach. […]",
+    "embed": "urn:li:share:7505342001324896256",
+    "height": 1406
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Moode Naresh Naik",
+    "meta": "John Deere India Pvt. Ltd. (JDTCI)",
+    "date": "2026-09-07",
+    "url": "https://www.linkedin.com/posts/moode-naresh-naik-8ba146120_thank-you-vizuara-technologies-private-limited-share-7502723943565537280-2LLw/",
+    "text": "Thank you Vizuara Technologies Private Limited for this wonderful course on ML fundamentals.",
+    "embed": "urn:li:share:7502723943565537280",
+    "height": 597
+  },
+  {
+    "platform": "LinkedIn",
+    "name": "Varun Tandon",
+    "meta": "Eloelo",
+    "date": "2026-08-02",
+    "url": "https://www.linkedin.com/posts/varun-tandon-64a328276_rag-llm-pageindex-share-7489592355201662976-U6rp/",
+    "text": "Just finished \"Vectorless, Reasoning-based RAG\" by Vizuara Technologies Private Limited and Raj Abhijit Dandekar. Built PageIndex from scratch — the retrieval approach where an LLM navigates a document like a human expert reading a table of contents […]",
+    "embed": "urn:li:share:7489592355201662976",
+    "height": 511
+  }
+]

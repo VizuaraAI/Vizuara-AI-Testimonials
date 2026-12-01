@@ -1,0 +1,11 @@
+{
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "vizuara-reviews.vercel.app" }],
+      "destination": "https://reviews.vizuara.ai/:path",
+      "permanent": true
+    }
+  ],
+  "rewrites": [{ "source": "/", "destination": "/api/page" }]
+}
