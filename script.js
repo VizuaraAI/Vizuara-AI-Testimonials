@@ -1,18 +1,7 @@
 // Reviews and videos are rendered into the HTML on the server (api/page.js) so
-// crawlers can read all of them. This script only trims what is *shown* at first
-// (a few reviews, a few videos) and wires up "show more" and the filter tabs.
-// Without JavaScript, everything is simply visible.
-
-const filterButtons = document.querySelectorAll("[data-filter]");
-const reviewGrid = document.querySelector("#reviewGrid");
-const reviewCards = [...reviewGrid.querySelectorAll(".review-card")];
-const reviewCount = document.querySelector("#reviewCount");
-const reviewEmpty = document.querySelector("#reviewEmpty");
-const reviewMore = document.querySelector("#reviewMore");
-
-const pageSize = Number(reviewGrid.dataset.pageSize) || 9;
-let activeFilter = "all";
-let visibleLimit = pageSize;
+// crawlers can read all of them. This script adds the behaviour: the review masonry
+// its theme filter, the full-review modal, and the video toggle.
+// Without JavaScript, everything is still visible (CSS columns inside a scrollable box).
 
 function focusCard(card) {
   if (!card) return;
@@ -20,54 +9,128 @@ function focusCard(card) {
   card.focus({ preventScroll: true });
 }
 
-// Clamp long reviews and add a "Read more" toggle only where the text is actually cut off.
-const clampCards = [...document.querySelectorAll(".review-card")];
+// ---- Written reviews: Pinterest-style masonry inside a scrollable box ----
+const reviewBox = document.querySelector("#reviewBox");
+const reviewFrame = document.querySelector("#reviewFrame");
+const masonry = document.querySelector("#masonry");
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+const reviewCards = [...masonry.querySelectorAll(".review-card")];
+let activeFilter = "all";
+let builtCols = 0;
 
-function enhanceCards() {
-  clampCards.forEach((card) => {
-    if (card.hidden) return;
-    const text = card.querySelector(".review-text");
-    if (!text) return;
-    let button = card.querySelector(".read-more");
-    const expanded = card.classList.contains("is-expanded");
-    const overflowing = text.scrollHeight > text.clientHeight + 1;
-    if (!button && (overflowing || expanded)) {
-      button = document.createElement("button");
-      button.type = "button";
-      button.className = "read-more";
-      button.setAttribute("aria-expanded", "false");
-      button.textContent = "Read more";
-      button.addEventListener("click", () => {
-        const open = card.classList.toggle("is-expanded");
-        button.setAttribute("aria-expanded", String(open));
-        button.textContent = open ? "Show less" : "Read more";
-      });
-      text.after(button);
-    } else if (button && !overflowing && !expanded) {
-      button.remove();
-    }
-  });
+// Every card is opened in a modal by an invisible button that covers it (links stay clickable).
+// Cards whose text is cut off also get a visible "Read full review" hint.
+function enhanceCard(card) {
+  const text = card.querySelector(".review-text");
+  if (!text) return;
+  if (!card.querySelector(".card-open")) {
+    const name = card.querySelector(".person-name")?.textContent.trim() || "learner";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "card-open";
+    open.setAttribute("aria-haspopup", "dialog");
+    open.setAttribute("aria-label", `Open full review by ${name}`);
+    open.addEventListener("click", () => openReview(card));
+    card.prepend(open);
+  }
+  const overflowing = text.scrollHeight > text.clientHeight + 1;
+  card.classList.toggle("is-clamped", overflowing);
+  let hint = card.querySelector(".read-hint");
+  if (overflowing && !hint) {
+    hint = document.createElement("span");
+    hint.className = "read-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = "Read full review →";
+    text.after(hint);
+  } else if (!overflowing && hint) {
+    hint.remove();
+  }
 }
 
-function renderReviews() {
-  const matches = reviewCards.filter(
+// ---- Modal (shared by written reviews and videos) ----
+const modal = document.querySelector("#reviewModal");
+const modalBody = document.querySelector("#modalBody");
+const modalCount = document.querySelector("#modalCount");
+const modalPrev = document.querySelector("#modalPrev");
+const modalNext = document.querySelector("#modalNext");
+let shownCards = [];
+let modalItems = []; // one function per entry, each returning the nodes to show
+let modalIndex = -1;
+
+function showModalItem(index) {
+  const build = modalItems[index];
+  if (!build) return;
+  modalIndex = index;
+  modalBody.replaceChildren(...build());
+  modalBody.scrollTop = 0;
+  modalCount.textContent = `${index + 1} of ${modalItems.length}`;
+  modalPrev.disabled = index === 0;
+  modalNext.disabled = index === modalItems.length - 1;
+}
+
+function openModal(items, index) {
+  if (typeof modal.showModal !== "function") return;
+  // Never two videos at once: pause the one in the featured player.
+  videoPlayer?.querySelector("video")?.pause();
+  modalItems = items;
+  showModalItem(index);
+  if (!modal.open) modal.showModal();
+}
+
+function reviewNodes(card) {
+  const copy = card.cloneNode(true);
+  copy.querySelectorAll(".card-open, .read-hint").forEach((el) => el.remove());
+  return [...copy.children];
+}
+
+function openReview(card) {
+  openModal(shownCards.map((item) => () => reviewNodes(item)), shownCards.indexOf(card));
+}
+
+modalPrev.addEventListener("click", () => showModalItem(modalIndex - 1));
+modalNext.addEventListener("click", () => showModalItem(modalIndex + 1));
+document.querySelector("#modalClose").addEventListener("click", () => modal.close());
+// A click on the dimmed backdrop (the dialog element itself, outside its content) closes it.
+modal.addEventListener("click", (event) => {
+  if (event.target === modal) modal.close();
+});
+modal.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") modalPrev.click();
+  if (event.key === "ArrowRight") modalNext.click();
+});
+// Emptying the body on close also stops any video that was playing.
+modal.addEventListener("close", () => modalBody.replaceChildren());
+
+function columnCount() {
+  return Number(getComputedStyle(reviewBox).getPropertyValue("--mcols")) || 1;
+}
+
+// Deal the cards (newest first) into columns, always onto the shortest one. Each column is
+// its own stack, so opening a card only moves the cards below it in that column.
+function buildMasonry() {
+  const count = columnCount();
+  const cols = Array.from({ length: count }, () => {
+    const col = document.createElement("div");
+    col.className = "masonry-col";
+    return col;
+  });
+  masonry.replaceChildren(...cols);
+  masonry.classList.add("is-built");
+  builtCols = count;
+  shownCards = reviewCards.filter(
     (card) => activeFilter === "all" || (card.dataset.tags || "").split(" ").includes(activeFilter),
   );
-  const matchSet = new Set(matches);
-  reviewCards.forEach((card) => {
-    card.hidden = !matchSet.has(card) || matches.indexOf(card) >= visibleLimit;
+  shownCards.forEach((card) => {
+    const shortest = cols.reduce((a, b) => (a.offsetHeight <= b.offsetHeight ? a : b));
+    shortest.append(card);
+    enhanceCard(card);
   });
-  reviewGrid.classList.remove("is-initial");
+  updateEnd();
+}
 
-  const shown = Math.min(visibleLimit, matches.length);
-  const remaining = matches.length - shown;
-  reviewCount.hidden = matches.length === 0;
-  reviewCount.textContent = `Showing ${shown} of ${matches.length} review${matches.length === 1 ? "" : "s"}`;
-  reviewEmpty.hidden = matches.length > 0;
-  reviewMore.hidden = remaining <= 0;
-  reviewMore.textContent = `Show ${Math.min(pageSize, remaining)} more reviews`;
-  enhanceCards();
-  return matches;
+function updateEnd() {
+  const atEnd = reviewBox.scrollTop + reviewBox.clientHeight >= reviewBox.scrollHeight - 8;
+  reviewFrame.classList.toggle("is-end", atEnd);
 }
 
 filterButtons.forEach((button) => {
@@ -77,62 +140,169 @@ filterButtons.forEach((button) => {
       item.setAttribute("aria-pressed", String(item === button));
     });
     activeFilter = button.dataset.filter;
-    visibleLimit = pageSize;
-    renderReviews();
+    buildMasonry();
+    reviewBox.scrollTo({ top: 0 });
   });
 });
 
-reviewMore.addEventListener("click", () => {
-  const previouslyShown = visibleLimit;
-  visibleLimit += pageSize;
-  const matches = renderReviews();
-  // The button may disappear after this click, so move focus to the first new card.
-  focusCard(matches[previouslyShown]);
-});
+reviewBox.addEventListener("scroll", updateEnd, { passive: true });
+buildMasonry();
 
-renderReviews();
-
-// Web fonts can change line breaks after first paint; re-measure once they load.
-document.fonts?.ready.then(enhanceCards);
+// Web fonts change line breaks after first paint; lay out again once they load.
+document.fonts?.ready.then(buildMasonry);
 
 let resizeFrame = 0;
 window.addEventListener("resize", () => {
   cancelAnimationFrame(resizeFrame);
-  resizeFrame = requestAnimationFrame(enhanceCards);
+  resizeFrame = requestAnimationFrame(() => {
+    if (columnCount() !== builtCols) buildMasonry();
+    else updateEnd();
+  });
 });
 
-// ---- Videos: a featured row, the rest behind a toggle ----
-const videoGallery = document.querySelector("#videoGallery");
+// ---- Videos: featured player + up-next rail, then a grid; grid tiles open in the modal ----
+const videoData = (() => {
+  try {
+    return JSON.parse(document.querySelector("#videoData")?.textContent || "[]");
+  } catch {
+    return [];
+  }
+})();
+const videoPlayer = document.querySelector("#videoPlayer");
+const videoCaption = document.querySelector("#videoCaption");
+const videoRail = document.querySelector("#videoRail");
+const videoGrid = document.querySelector("#videoGrid");
 const videoToggle = document.querySelector("#videoToggle");
-const videoCards = [...videoGallery.querySelectorAll(".video-card")];
-const featuredCount = Number(videoGallery.dataset.featured) || 3;
-let videosExpanded = false;
 
-function renderVideos() {
-  videoCards.forEach((card, index) => {
-    const show = videosExpanded || index < featuredCount;
-    card.hidden = !show;
-    if (!show) return;
-    // Videos past the featured row start as preload="none"; load their first frame once shown.
-    card.querySelectorAll('video[preload="none"]').forEach((video) => {
-      video.preload = "metadata";
-      video.load();
-    });
-  });
-  videoGallery.classList.remove("is-initial");
-  videoToggle.hidden = videoCards.length <= featuredCount;
-  videoToggle.setAttribute("aria-expanded", String(videosExpanded));
-  videoToggle.textContent = videosExpanded ? "Show fewer videos" : `See all ${videoCards.length} videos`;
+function makeVideo(item, { autoplay = true } = {}) {
+  const video = document.createElement("video");
+  video.controls = true;
+  video.autoplay = autoplay;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.src = item.videoUrl;
+  if (item.poster) video.poster = item.poster;
+  video.setAttribute("aria-label", `Video review by ${item.name}`);
+  return video;
 }
 
-videoToggle.addEventListener("click", () => {
-  videosExpanded = !videosExpanded;
-  renderVideos();
-  if (videosExpanded) focusCard(videoCards[featuredCount]);
-  else videoGallery.scrollIntoView({ block: "start" });
-});
+// Transcripts are rendered once, in the written-review cards; look the text up there.
+function transcriptFor(item) {
+  const card = reviewCards.find((c) => c.dataset.id && c.dataset.id === item.id);
+  return card?.querySelector(".review-text")?.textContent.trim() || "";
+}
 
-renderVideos();
+function videoNodes(item) {
+  const player = document.createElement("div");
+  player.className = "video-player";
+  player.append(makeVideo(item));
+  const caption = document.createElement("div");
+  caption.className = "video-caption";
+  caption.innerHTML = item.caption;
+  const nodes = [player, caption];
+  const text = transcriptFor(item);
+  if (text) {
+    const label = document.createElement("p");
+    label.className = "transcript-label";
+    label.textContent = "Transcript";
+    nodes.push(label);
+    const p = document.createElement("p");
+    p.className = "review-text";
+    p.textContent = text;
+    nodes.push(p);
+  }
+  return nodes;
+}
+
+function openVideo(index) {
+  openModal(videoData.map((item) => () => videoNodes(item)), index);
+}
+
+if (videoPlayer && videoData.length) {
+  const railItems = videoRail ? [...videoRail.querySelectorAll(".rail-item")] : [];
+  // slots[k] is the video index shown in rail slot k; featured is the one in the big player.
+  const slots = railItems.map((el) => Number(el.dataset.index));
+  let featured = 0;
+
+  const showCaption = () => {
+    const item = videoData[featured];
+    videoCaption.innerHTML = item.caption;
+    if (item.hasText) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "link-btn";
+      more.textContent = "Read transcript";
+      more.addEventListener("click", () => openVideo(featured));
+      videoCaption.append(more);
+    }
+  };
+
+  function onPlay(event) {
+    event.preventDefault();
+    videoPlayer.replaceChildren(makeVideo(videoData[featured]));
+  }
+
+  document.querySelector("#videoPlay")?.addEventListener("click", onPlay);
+  showCaption();
+
+  railItems.forEach((el, slot) => {
+    el.addEventListener("click", (event) => {
+      event.preventDefault();
+      // Swap places: the clicked video becomes the featured one, the old one takes its slot.
+      const next = slots[slot];
+      slots[slot] = featured;
+      featured = next;
+      showCaption();
+      videoPlayer.replaceChildren(makeVideo(videoData[featured]));
+      railItems.forEach((item, k) => fillRailItem(item, slots[k]));
+      videoPlayer.closest(".video-main").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  });
+
+  function fillRailItem(el, index) {
+    const item = videoData[index];
+    el.dataset.index = String(index);
+    el.href = item.videoUrl;
+    el.setAttribute("aria-label", `Play video review by ${item.name}`);
+    const img = el.querySelector("img");
+    if (img) img.src = item.thumb;
+    const holder = document.createElement("div");
+    holder.innerHTML = item.caption;
+    const text = el.querySelector(".rail-text");
+    text.replaceChildren(
+      Object.assign(document.createElement("strong"), { textContent: item.name }),
+      ...[...holder.querySelectorAll(".person-meta")],
+    );
+  }
+}
+
+if (videoGrid) {
+  videoGrid.querySelectorAll(".video-tile").forEach((tile) => {
+    tile.addEventListener("click", (event) => {
+      event.preventDefault();
+      openVideo(Number(tile.dataset.index));
+    });
+  });
+  const tiles = [...videoGrid.querySelectorAll(".video-tile")];
+  const initial = 6;
+  let expanded = false;
+  const renderTiles = () => {
+    tiles.forEach((tile, i) => {
+      tile.hidden = !expanded && i >= initial;
+    });
+    videoGrid.classList.remove("is-initial");
+    videoToggle.hidden = tiles.length <= initial;
+    videoToggle.setAttribute("aria-expanded", String(expanded));
+    videoToggle.textContent = expanded ? "Show fewer videos" : `See all ${videoData.length} videos`;
+  };
+  videoToggle.addEventListener("click", () => {
+    expanded = !expanded;
+    renderTiles();
+    if (expanded) focusCard(tiles[initial]);
+    else videoGrid.scrollIntoView({ block: "start" });
+  });
+  renderTiles();
+}
 
 // ---- Scroll-in reveal for the LinkedIn wall header (styles are in .js .reveal) ----
 const revealItems = [...document.querySelectorAll(".reveal")];

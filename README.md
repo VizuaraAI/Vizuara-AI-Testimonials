@@ -18,9 +18,9 @@ The Vercel default domain (`vizuara-reviews.vercel.app`) permanently redirects (
 
 - `api/page.js` - Vercel serverless function that renders the whole page (reviews included) to HTML; served at `/` via a rewrite in `vercel.json`
 - `lib/page.mjs` - the page template (head tags, JSON-LD, sections, header/footer links to vizuara.ai)
-- `lib/render.mjs` - shared render helpers (review/video cards, themes, course pills, Course JSON-LD)
+- `lib/render.mjs` - shared render helpers (review cards, video wall, themes, course pills, Course and VideoObject JSON-LD)
 - `lib/load-payload.mjs` - fetches live Senja data, falls back to `reviews-data.json` on error or after 6s
-- `styles.css`, `script.js` - styling and the filter tabs (reviews are in the server HTML; the script only shows/hides cards)
+- `styles.css`, `script.js` - styling and behaviour (reviews are in the server HTML in a scrollable masonry box; the script deals them into columns, handles the theme filter and the click-to-open review modal)
 - `api/reviews.js` - JSON endpoint with the live Senja data (not linked from the page; blocked in `robots.txt`)
 - `reviews-data.json` - generated fallback testimonial data used when the live API is unavailable
 - `scripts/sync-senja.mjs` - pulls testimonials from the Senja API, applies public-site filters, and regenerates `reviews-data.json`
@@ -78,5 +78,9 @@ npm run sync:senja   # rewrites reviews-data.json
 Do not commit `env.local`.
 
 ## Filtering Rules
+
+### Video wall
+
+Videos come from Senja as Mux MP4 URLs. `orderedVideos()` puts learners with a role/company first. The first video is the featured player, the next 4 are the "up next" rail (clicking one swaps it into the player), and the rest are a thumbnail grid whose tiles open in the shared modal with the transcript (looked up from the written-review card with the same id). Thumbnails are Mux still frames (`image.mux.com/<playback id>/thumbnail.jpg`); no video loads until a click. Each video also gets a schema.org `VideoObject` in the JSON-LD.
 
 The sync excludes internal/self-testimonials, Prakash Srinivasan, VIDESH/SOP/resume/admissions-prep testimonials, AI High School Researcher videos, application-related videos, and video rows without a confident AI/ML program signal.
