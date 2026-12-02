@@ -1,4 +1,4 @@
-window.VIZUARA_REVIEW_DATA = {
+{
   "stats": {
     "totalReviews": 109,
     "textReviews": 91,
@@ -1816,4 +1816,4 @@ window.VIZUARA_REVIEW_DATA = {
       "course": "ML & DL Mastery"
     }
   ]
-};
+}

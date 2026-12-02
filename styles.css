@@ -1,3 +1,21 @@
+@font-face {
+  font-family: "Figtree";
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/assets/fonts/figtree-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Geist Mono";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/assets/fonts/geist-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --ink: #0f0f12;
   --muted: #60616c;
@@ -12,6 +30,8 @@
   --violet: #a98dff;
   --shadow: 0 24px 80px -48px rgba(15, 15, 18, 0.45), 0 1px 2px rgba(15, 15, 18, 0.04);
   --radius: 24px;
+  --font-sans: Figtree, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 * {
@@ -26,7 +46,7 @@ body {
   margin: 0;
   background: #fff;
   color: var(--ink);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -85,9 +105,136 @@ button {
   letter-spacing: -0.01em;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
+.brand-logo {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.nav-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 auto 0 16px;
+  border-left: 1px solid var(--line-strong);
+  padding-left: 16px;
+  color: #5f6069;
+  font-size: 13px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .nav-rating-count {
+    display: none;
+  }
+}
+
+.nav-rating span:first-child {
+  color: #e7a12e;
+}
+
+.nav-rating:hover {
+  color: var(--ink);
+}
+
+.nav-toggle {
+  display: none;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: #f4f4f2;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 40;
+  transform: translateY(-200%);
+  border-radius: 999px;
+  background: var(--ink);
+  padding: 8px 14px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.brand-sub {
+  margin-left: -2px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.inline-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 0, 0, 0.25);
+  text-underline-offset: 3px;
+}
+
+.inline-link:hover {
+  text-decoration-color: currentColor;
+}
+
+a.course-pill:hover {
+  border-color: rgba(0, 0, 0, 0.18);
+  color: var(--ink);
+}
+
+.video-tile[hidden] {
+  display: none;
+}
+
+/* Progressive enhancement: before script.js runs, only show the first few tiles
+   (no layout jump). The full list stays in the HTML for crawlers and no-JS users. */
+.js .video-grid.is-initial .video-tile:nth-child(n + 7) {
+  display: none;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.load-more .btn {
+  cursor: pointer;
+}
+
+.load-more .btn[hidden] {
+  display: none;
+}
+
+.video-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  border-radius: 999px;
+  background: rgba(92, 200, 255, 0.16);
+  padding: 0 10px;
+  color: #1d5a78;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.video-badge:hover {
+  background: rgba(92, 200, 255, 0.28);
+}
+
+/* Anchor jumps (nav links, "Video review" badges) must clear the fixed nav pill. */
+section[id],
+.hero-grid[id] {
+  scroll-margin-top: 110px;
 }
 
 .nav-links {
@@ -104,6 +251,11 @@ button {
 }
 
 .nav-links a:hover {
+  background: #f4f4f2;
+  color: var(--ink);
+}
+
+.nav-links a.is-active {
   background: #f4f4f2;
   color: var(--ink);
 }
@@ -128,7 +280,7 @@ main,
 .hero {
   width: min(1100px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 168px 0 56px;
+  padding: 168px 0 40px;
   text-align: center;
 }
 
@@ -241,9 +393,7 @@ h1 span {
 .audience-card,
 .quote-feature,
 .review-card,
-.theme-card,
-.outcome-card,
-.video-card {
+.outcome-card {
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.88);
   box-shadow: var(--shadow);
@@ -284,7 +434,7 @@ h1 span {
 .metric-card strong {
   display: block;
   margin-top: 12px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 40px;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -301,7 +451,7 @@ h1 span {
 .section {
   width: min(1100px, calc(100% - 40px));
   margin: 0 auto;
-  padding: 74px 0;
+  padding: 52px 0;
 }
 
 .section-heading {
@@ -349,7 +499,7 @@ h2 {
   display: inline-flex;
   margin-bottom: 18px;
   color: #d63a8e;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 700;
 }
@@ -373,54 +523,38 @@ h3 {
   margin-top: 10px;
 }
 
-.theme-board {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px;
-  margin-top: 30px;
+.theme-label {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
 }
 
-.theme-card {
-  border-radius: 18px;
-  padding: 20px;
-}
-
-.theme-card header {
+.theme-chips {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.theme-card h3 {
-  font-size: 16px;
-}
-
-.theme-card strong {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 24px;
-}
-
-.meter {
-  height: 8px;
-  margin-top: 16px;
-  overflow: hidden;
+.theme-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  background: #f0f0ee;
-}
-
-.meter span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--pink), var(--gold), var(--green), var(--blue), var(--violet));
-}
-
-.theme-card p {
-  margin-top: 13px;
-  color: #62636d;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 6px 12px;
   font-size: 13.5px;
-  line-height: 1.48;
+  font-weight: 650;
+}
+
+.theme-chip strong {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
 }
 
 .split {
@@ -528,22 +662,6 @@ h3 {
   line-height: 1.45;
 }
 
-.video-gallery {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-top: 30px;
-}
-
-.video-card {
-  display: flex;
-  min-height: 410px;
-  flex-direction: column;
-  justify-content: space-between;
-  border-radius: 22px;
-  padding: 20px;
-}
-
 .review-top {
   display: flex;
   justify-content: space-between;
@@ -555,23 +673,33 @@ h3 {
   max-width: 710px;
 }
 
+/* Written reviews: a Pinterest-style masonry inside a scrollable box (no auto-scroll). */
 .filter-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  justify-content: flex-end;
+  margin-top: 26px;
 }
 
 .filter-tabs button {
-  min-height: 34px;
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
   cursor: pointer;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: #fff;
-  padding: 0 12px;
+  padding: 0 14px;
   color: #55565f;
   font-size: 13px;
   font-weight: 620;
+}
+
+.filter-tabs button span {
+  color: #8a8b95;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
 }
 
 .filter-tabs button.active {
@@ -579,16 +707,119 @@ h3 {
   color: #fff;
 }
 
-.review-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+.filter-tabs button.active span {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.review-frame {
+  position: relative;
+  margin-top: 16px;
+  border-radius: 24px;
+  background: rgba(3, 7, 18, 0.05);
+  padding: 8px;
+  box-shadow: 0 0 0 1px rgba(64, 64, 64, 0.1);
+}
+
+.review-box {
+  --mcols: 1;
+  height: min(78vh, 780px);
+  min-height: 460px;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: #f4f5f8;
+  padding: 14px;
+  scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
+  scrollbar-width: thin;
+}
+
+.review-box:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* A soft fade at the bottom says "there is more inside"; it goes away at the end. */
+.review-frame::after {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  height: 84px;
+  border-radius: 0 0 16px 16px;
+  background: linear-gradient(180deg, rgba(244, 245, 248, 0), #f4f5f8);
+  content: "";
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+
+.review-frame.is-end::after {
+  opacity: 0;
+}
+
+/* No JavaScript: the browser flows the cards into columns. */
+.masonry {
+  column-count: var(--mcols);
+  column-gap: 14px;
+}
+
+.masonry > .review-card {
+  margin-bottom: 14px;
+  break-inside: avoid;
+}
+
+/* With JavaScript: real columns, so opening one card never reshuffles the others. */
+.masonry.is-built {
+  display: flex;
+  align-items: flex-start;
   gap: 14px;
-  margin-top: 30px;
+  column-count: auto;
+}
+
+.masonry-col {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.masonry.is-built > .masonry-col > .review-card {
+  margin-bottom: 0;
+}
+
+.review-empty {
+  padding: 40px 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.review-empty[hidden] {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .review-box {
+    --mcols: 2;
+  }
+}
+
+@media (min-width: 1000px) {
+  .review-box {
+    --mcols: 3;
+  }
+}
+
+@media (max-width: 639px) {
+  .review-box {
+    height: min(72vh, 640px);
+    padding: 10px;
+  }
 }
 
 .review-card {
   display: flex;
-  min-height: 310px;
+  min-height: 0;
   flex-direction: column;
   justify-content: space-between;
   border-radius: 20px;
@@ -599,24 +830,6 @@ h3 {
   background:
     linear-gradient(180deg, rgba(92, 200, 255, 0.08), rgba(255, 255, 255, 0.9) 45%),
     #fff;
-}
-
-.video-wrap {
-  margin-top: 18px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: #0f0f12;
-  box-shadow: 0 18px 42px -32px rgba(15, 15, 18, 0.65);
-}
-
-.video-wrap video {
-  display: block;
-  width: 100%;
-  max-height: 360px;
-  background: #0f0f12;
-  aspect-ratio: 16 / 9;
-  object-fit: contain;
 }
 
 .card-head {
@@ -658,21 +871,186 @@ h3 {
   margin-top: 18px;
 }
 
-.full-review {
-  margin-top: 12px;
+/* Long reviews are clamped (script.js adds the toggle only where text is cut off). */
+.js .review-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+  overflow: hidden;
 }
 
-.full-review summary {
+/* Soft fade where a long review is cut off. */
+.js .review-card.is-clamped .review-text {
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+
+/* The whole card opens the review in a modal: an invisible button covers it, links sit above it. */
+.review-card {
+  position: relative;
+}
+
+.card-open {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  width: 100%;
   cursor: pointer;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  padding: 0;
+}
+
+.card-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.review-card a {
+  position: relative;
+  z-index: 1;
+}
+
+.review-card:hover {
+  box-shadow: 0 18px 40px -26px rgba(15, 15, 18, 0.45);
+}
+
+.read-hint {
+  display: inline-block;
+  margin-top: 10px;
   color: #151519;
   font-size: 13px;
   font-weight: 720;
+  pointer-events: none;
 }
 
-.full-review p {
-  margin-top: 10px;
-  border-left: 2px solid rgba(255, 122, 217, 0.45);
-  padding-left: 12px;
+.review-card:hover .read-hint {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Review modal ---- */
+.review-modal {
+  width: min(680px, calc(100vw - 24px));
+  max-height: min(86vh, 760px);
+  margin: auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: 26px;
+  background: #fff;
+  padding: 0;
+  color: var(--ink);
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, 0.55);
+}
+
+.review-modal[open] {
+  display: flex;
+  flex-direction: column;
+  animation: modal-in 0.22s ease-out;
+}
+
+.review-modal::backdrop {
+  background: rgba(10, 12, 20, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+html:has(.review-modal[open]) {
+  overflow: hidden;
+}
+
+.modal-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 14px 12px 22px;
+}
+
+.modal-count {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.modal-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.modal-btn {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1;
+}
+
+.modal-btn:hover:not(:disabled) {
+  background: var(--ink);
+  color: #fff;
+}
+
+.modal-btn:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.modal-body {
+  overflow-y: auto;
+  padding: 24px 26px 28px;
+}
+
+.modal-body .review-title {
+  margin-top: 18px;
+  font-size: 24px;
+}
+
+.js .modal-body .review-text {
+  display: block;
+  margin-top: 16px;
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+  color: #33343c;
+  font-size: 18px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+
+@media (max-width: 639px) {
+  .review-modal {
+    margin-bottom: 12px;
+  }
+
+  .modal-body {
+    padding: 20px 20px 24px;
+  }
+
+  .js .modal-body .review-text {
+    font-size: 16.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-modal[open] {
+    animation: none;
+  }
 }
 
 .review-person {
@@ -745,8 +1123,27 @@ h3 {
   font-size: 13.5px;
 }
 
-.footer code {
-  color: var(--ink);
+.footer-main {
+  display: grid;
+  gap: 10px;
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+
+.footer-links a,
+.footer-main p a {
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 0, 0, 0.2);
+  text-underline-offset: 3px;
+}
+
+.footer-links a:hover,
+.footer-main p a:hover {
+  text-decoration-color: currentColor;
 }
 
 .footer a {
@@ -755,32 +1152,64 @@ h3 {
 }
 
 @media (max-width: 920px) {
+  /* Single-row pill: logo on the left, menu button on the right, links in a dropdown. */
   .nav {
-    align-items: stretch;
-    border-radius: 24px;
-    flex-direction: column;
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .brand {
-    justify-content: center;
-  }
-
-  .nav-links {
-    justify-content: center;
     flex-wrap: wrap;
   }
 
+  .nav-rating {
+    margin-right: auto;
+  }
+
+  .js .nav-toggle {
+    display: inline-flex;
+    margin-left: auto;
+  }
+
+  .js .nav-links {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border: 1px solid rgba(0, 0, 0, 0.06);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.97);
+    padding: 8px;
+    box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.45);
+  }
+
+  .js .nav.is-open .nav-links {
+    display: flex;
+  }
+
+  .js .nav-links a {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+  }
+
+  .js .nav-links .nav-cta {
+    justify-content: center;
+    margin: 6px 0 0;
+  }
+
+  /* Without JavaScript the links simply wrap under the logo. */
+  .nav-links {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: center;
+  }
+
   .hero {
-    padding-top: 190px;
+    padding-top: 128px;
   }
 
   .hero-grid,
-  .theme-board,
-  .review-grid,
   .outcome-grid,
-  .video-gallery,
   .narrative,
   .split {
     grid-template-columns: 1fr 1fr;
@@ -795,17 +1224,9 @@ h3 {
     align-items: flex-start;
     flex-direction: column;
   }
-
-  .filter-tabs {
-    justify-content: flex-start;
-  }
 }
 
 @media (max-width: 640px) {
-  .nav-links a:not(.nav-cta) {
-    display: none;
-  }
-
   .hero,
   .section,
   .footer {
@@ -813,7 +1234,7 @@ h3 {
   }
 
   .hero {
-    padding-top: 162px;
+    padding-top: 118px;
   }
 
   h1 {
@@ -826,10 +1247,7 @@ h3 {
   }
 
   .hero-grid,
-  .theme-board,
-  .review-grid,
   .outcome-grid,
-  .video-gallery,
   .narrative,
   .split {
     grid-template-columns: 1fr;
@@ -847,5 +1265,625 @@ h3 {
     align-items: flex-start;
     flex-direction: column;
     gap: 12px;
+  }
+}
+
+/* ---- Video wall: featured player + up-next rail, then a grid of thumbnails ---- */
+.video-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.video-main {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow);
+}
+
+.video-player {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #0f0f12;
+}
+
+.video-player img,
+.video-player video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #0f0f12;
+  object-fit: cover;
+}
+
+.video-player video {
+  object-fit: contain;
+}
+
+.play-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  box-shadow: 0 14px 40px -10px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%);
+  transition: transform 0.18s;
+}
+
+.play-btn svg {
+  margin-left: 3px;
+  width: 28px;
+  height: 28px;
+}
+
+.play-btn:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+}
+
+.video-caption {
+  padding: 16px 20px 18px;
+}
+
+.video-caption .review-person {
+  margin-top: 14px;
+  padding-top: 14px;
+}
+
+.link-btn {
+  margin-top: 12px;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 720;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 0, 0, 0.25);
+  text-underline-offset: 3px;
+}
+
+.video-rail {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+
+.rail-item {
+  display: grid;
+  grid-template-columns: 138px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 8px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.rail-item:hover,
+.video-tile:hover {
+  border-color: rgba(0, 0, 0, 0.22);
+  transform: translateY(-2px);
+}
+
+.thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0f0f12;
+}
+
+.thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumb-play {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+}
+
+.thumb-play svg {
+  width: 14px;
+  height: 14px;
+  margin-left: 1px;
+}
+
+.rail-text,
+.tile-who {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-text strong,
+.tile-who strong {
+  overflow: hidden;
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-text .person-meta,
+.tile-who .person-meta {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.video-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.video-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 8px 8px 14px;
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.video-tile .thumb {
+  border-radius: 14px;
+}
+
+.video-tile .thumb-play {
+  right: 50%;
+  bottom: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(50%, 50%);
+}
+
+.video-tile .thumb-play svg {
+  width: 22px;
+  height: 22px;
+}
+
+.tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.tile-course {
+  align-self: flex-start;
+  max-width: 100%;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 122, 217, 0.1), rgba(92, 200, 255, 0.1));
+  padding: 4px 10px;
+  color: #33343c;
+  font-size: 11.5px;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail-item:focus-visible,
+.video-tile:focus-visible,
+.play-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* In the modal the player is full width above the caption and transcript. */
+.modal-body .video-player {
+  margin: -24px -26px 0;
+  border-radius: 0;
+}
+
+.modal-body .transcript-label {
+  margin-top: 22px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.modal-body .transcript-label + .review-text {
+  margin-top: 8px;
+}
+
+.modal-body .video-caption {
+  padding: 18px 0 0;
+}
+
+@media (max-width: 920px) {
+  .video-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .video-rail {
+    grid-auto-columns: 232px;
+    grid-auto-flow: column;
+    grid-auto-rows: auto;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+
+  .rail-item {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .video-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .video-grid {
+    gap: 10px;
+  }
+
+  .video-tile {
+    gap: 10px;
+    border-radius: 16px;
+    padding: 6px 6px 12px;
+  }
+
+  .video-tile .thumb-play {
+    width: 42px;
+    height: 42px;
+  }
+
+  .tile-body {
+    padding: 0 6px;
+  }
+
+  .modal-body .video-player {
+    margin: -20px -20px 0;
+  }
+}
+
+/* Heading row for the wall: title block on the left, pill button on the right. */
+.wall-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.wall-title {
+  min-width: 0;
+}
+
+.wall-title h2 {
+  margin-top: 14px;
+}
+
+.social-note {
+  max-width: 62ch;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 17px;
+}
+
+/* Kicker with a light sweeping across the letters. */
+.shimmer {
+  display: inline-block;
+  background-image:
+    linear-gradient(90deg, transparent calc(50% - 24px), #000, transparent calc(50% + 24px)),
+    linear-gradient(#a1a1aa, #a1a1aa);
+  background-repeat: no-repeat, padding-box;
+  background-size: 250% 100%, auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: shimmer 2.6s linear infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% center, 0 0;
+  }
+
+  to {
+    background-position: 0% center, 0 0;
+  }
+}
+
+/* Scroll-in: fade up out of a blur once, when the element reaches the viewport. */
+.js .reveal {
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(18px);
+  transition:
+    opacity 0.7s ease var(--d, 0ms),
+    filter 0.7s ease var(--d, 0ms),
+    transform 0.7s ease var(--d, 0ms);
+}
+
+.js .reveal.is-visible {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Wall of LinkedIn posts: plain columns that drift up and down, opposite ways on alternate columns. */
+.wall-frame {
+  /* Columns are exactly as wide as LinkedIn's embed (504px), so each post fits its height. */
+  --view: 704px;
+  --cols: 1;
+  --col-w: min(504px, calc(100vw - 56px));
+  --frame-w: calc(var(--cols) * var(--col-w) + 16px);
+  width: var(--frame-w);
+  margin: 48px 0 0 calc(50% - var(--frame-w) / 2);
+  border-radius: 24px;
+  background: rgba(3, 7, 18, 0.05);
+  padding: 8px;
+  box-shadow: 0 0 0 1px rgba(64, 64, 64, 0.1);
+}
+
+.wall {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), var(--col-w));
+  height: var(--view);
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+/* Only as many columns as fit; the rest stay hidden (their iframes never load). */
+.wall-col:nth-child(n + 2) {
+  display: none;
+}
+
+.wall-col {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  /* slow ease-in-out drift over the column's full length, alternating direction */
+  animation: wall-up 80s ease-in-out infinite alternate;
+}
+
+.wall-col:nth-child(even) {
+  animation-name: wall-down;
+  animation-duration: 120s;
+}
+
+@keyframes wall-up {
+  to {
+    transform: translateY(calc(-100% + var(--view)));
+  }
+}
+
+@keyframes wall-down {
+  from {
+    transform: translateY(calc(-100% + var(--view)));
+  }
+}
+
+.wall-cell {
+  position: relative;
+  width: 100%;
+}
+
+/* Text tile (used when WALL_TILE is "text"): 970:700 box with ring and hover lift. */
+.wall-tile {
+  display: flex;
+  width: 100%;
+  aspect-ratio: 970 / 700;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  padding: 18px 20px;
+  box-shadow: 0 0 0 1px rgba(3, 7, 18, 0.05);
+  transition:
+    transform 0.3s ease-in-out,
+    box-shadow 0.3s ease-in-out;
+}
+
+.wall-tile:hover {
+  transform: translateY(-10px);
+  box-shadow:
+    0 0 0 1px rgba(3, 7, 18, 0.05),
+    0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+/* LinkedIn's own embed fills the tile (portrait, so it replaces the 970:700 box). */
+.wall-tile.is-embed {
+  display: block;
+  aspect-ratio: auto;
+  padding: 0;
+}
+
+.wall-tile.is-embed iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.wall-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wall-avatar {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  place-items: center;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+  color: #0a66c2;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.wall-name {
+  min-width: 0;
+  flex: 1;
+  line-height: 1.25;
+}
+
+.wall-name strong,
+.wall-name span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wall-name strong {
+  font-size: 15px;
+}
+
+.wall-name span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.wall-logo {
+  flex: 0 0 auto;
+}
+
+.wall-tile blockquote {
+  display: -webkit-box;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 7;
+  color: #26262d;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.wall-tile footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.wall-tile footer a {
+  color: #0a66c2;
+  font-weight: 700;
+}
+
+.wall-tile footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* LinkedIn's own embed fills the tile. */
+.wall-tile.is-embed {
+  display: block;
+  aspect-ratio: auto;
+  padding: 0;
+}
+
+.wall-tile.is-embed iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (min-width: 1100px) {
+  .wall-frame {
+    --cols: 2;
+  }
+
+  .wall-col:nth-child(2) {
+    display: flex;
+  }
+}
+
+@media (min-width: 1620px) {
+  .wall-frame {
+    --cols: 3;
+  }
+
+  .wall-col:nth-child(3) {
+    display: flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .wall-frame {
+    --view: 560px;
+  }
+}
+
+@media (max-width: 700px) {
+  .wall-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 24px;
+  }
+}
+
+/* Reduced motion: no drifting (the frame scrolls by hand instead), no shimmer, no scroll-in. */
+@media (prefers-reduced-motion: reduce) {
+  .wall-col {
+    animation: none;
+  }
+
+  .wall {
+    overflow-y: auto;
+  }
+
+  .wall-tile {
+    transition: none;
+  }
+
+  .shimmer {
+    animation: none;
+  }
+
+  .js .reveal {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
   }
 }

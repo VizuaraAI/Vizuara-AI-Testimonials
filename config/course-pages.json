@@ -1,0 +1,59 @@
+{
+  "Generative AI Fundamentals / Foundation of AI Models": {
+    "url": "https://vizuara.ai/courses/generative-ai-fundamentals/",
+    "name": "Generative AI Fundamentals",
+    "description": "The \"Generative AI Fundamentals\" course offers a comprehensive journey into the world of generative artificial intelligence, specifically designed for…"
+  },
+  "AI Agents Bootcamp": {
+    "url": "https://vizuara.ai/courses/ai-agents-10-day-bootcamp/",
+    "name": "AI Agents 10 Day Bootcamp",
+    "description": "A self-paced 10-day AI Agents bootcamp from Vizuara AI Labs."
+  },
+  "ML & DL Mastery": {
+    "url": "https://vizuara.ai/courses/machine-learning-and-deep-learning-mastery/",
+    "name": "Machine Learning and Deep Learning Mastery",
+    "description": "Machine Learning and Deep Learning Mastery is a comprehensive course designed for individuals eager to delve into the world of machine learning and deep…",
+    "aggregateRating": true
+  },
+  "Production-grade RAG Pipeline": {
+    "url": "https://vizuara.ai/courses/production-ready-rag-workshop/",
+    "name": "Production ready RAG workshop",
+    "description": "The \"Production Ready RAG Workshop\" is designed to equip participants with a robust understanding of retrieval-augmented generation (RAG) systems…",
+    "aggregateRating": true
+  },
+  "Transformers for Vision / Computer Vision": {
+    "url": "https://vizuara.ai/courses/transformers-for-vision-and-multimodal-llms-pro/",
+    "name": "Transformers for Vision and Multimodal LLMs",
+    "description": "Transformers have transformed computer vision, video understanding, and multimodal AI. This 14-week intensive bootcamp takes you from the foundations of…"
+  },
+  "5D Parallelism / GPU Systems": {
+    "url": "https://vizuara.ai/courses/5d-parallelism-workshop-industry-plan/",
+    "name": "5D Parallelism Workshop: Industry Plan",
+    "description": "In this bootcamp, we will master the essentials of GPU parallelism for large language models. What you will learn: 1."
+  },
+  "VLA and World Models": {
+    "url": "https://vizuara.ai/courses/vision-language-action-for-autonomous-driving-pro/",
+    "name": "Vision-Language-Action for Autonomous Driving",
+    "description": "This live bootcamp is designed for learners who do not just want to understand autonomous driving at a surface level, but want to actually build and…"
+  },
+  "Modern Software Engineering": {
+    "url": "https://vizuara.ai/courses/the-modern-software-developer/",
+    "name": "The Modern Software Developer",
+    "description": "The Modern Software Developer course offers a comprehensive curriculum designed for individuals looking to advance their skills in cutting-edge software…"
+  },
+  "Context Engineering for LLMs": {
+    "url": "https://vizuara.ai/courses/ai-context-engineering-industry-professional-plan/",
+    "name": "AI Context Engineering",
+    "description": "AI Context Engineering [INDUSTRY PROFESSIONAL PLAN] is designed for industry professionals seeking to deepen their understanding of AI-driven software…"
+  },
+  "SciML Research Bootcamp": {
+    "url": "https://vizuara.ai/courses/scientific-machine-learning/",
+    "name": "Scientific Machine Learning",
+    "description": "Learn Scientific Machine Learning (SciML) from MIT PhDs and IIT Madras graduates."
+  },
+  "Foundation of AI Models": {
+    "url": "https://vizuara.ai/courses/generative-ai-fundamentals/",
+    "name": "Generative AI Fundamentals",
+    "description": "The \"Generative AI Fundamentals\" course offers a comprehensive journey into the world of generative artificial intelligence, specifically designed for…"
+  }
+}

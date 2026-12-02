@@ -1,262 +1,415 @@
-let dataset = window.VIZUARA_REVIEW_DATA || { stats: {}, reviews: [] };
-let allReviews = dataset.reviews;
-let writtenReviews = allReviews.filter((review) => review.text || review.title);
-let videoReviews = allReviews.filter((review) => review.videoUrl);
+// Reviews and videos are rendered into the HTML on the server (api/page.js) so
+// crawlers can read all of them. This script adds the behaviour: the review masonry
+// its theme filter, the full-review modal, and the video toggle.
+// Without JavaScript, everything is still visible (CSS columns inside a scrollable box).
 
-const themeDefinitions = [
-  {
-    label: "Research",
-    terms: ["research", "paper", "publication", "researcher"],
-    note: "Learners mention papers, independent research, publications, and research-grade depth.",
-  },
-  {
-    label: "LLMs",
-    terms: ["llm", "large language model", "token", "genai"],
-    note: "Reviews include LLM fundamentals, token prediction, context engineering, and GenAI systems.",
-  },
-  {
-    label: "RAG",
-    terms: ["rag", "chunking", "embedding", "vector"],
-    note: "Production RAG, chunking, embeddings, vector databases, and deployment show up often.",
-  },
-  {
-    label: "Practical",
-    terms: ["practical", "coding", "assignment", "hands on", "hands-on"],
-    note: "Learners consistently value coding, assignments, live demos, and usable engineering trade-offs.",
-  },
-  {
-    label: "Agents",
-    terms: ["agent", "agentic", "tool calling", "autonomous"],
-    note: "Agentic AI, tools, memory, frameworks, and production agent design are recurring themes.",
-  },
-  {
-    label: "Confidence",
-    terms: ["confidence", "confident", "self-assurance"],
-    note: "Several reviews describe gaining confidence to enter a new domain or build independently.",
-  },
-  {
-    label: "Hands-on",
-    terms: ["hands on", "hands-on", "implemented", "lab"],
-    note: "Hands-on work appears across robotics, GPU systems, RAG, coding agents, and vision.",
-  },
-  {
-    label: "Robotics",
-    terms: ["robot", "robotics", "physical ai", "autonomy"],
-    note: "Robot learning, SO-101 arms, Physical AI, autonomy, and field robotics appear in reviews.",
-  },
-];
-
-const themeBoard = document.querySelector("#themeBoard");
-const reviewGrid = document.querySelector("#reviewGrid");
-const videoGallery = document.querySelector("#videoGallery");
-const filterButtons = document.querySelectorAll("[data-filter]");
-
-function initials(name) {
-  return name
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
+function focusCard(card) {
+  if (!card) return;
+  card.tabIndex = -1;
+  card.focus({ preventScroll: true });
 }
 
-function stars(rating) {
-  if (!rating || rating <= 0) return "Rating not provided";
-  return "★★★★★".slice(0, Math.round(rating));
-}
+// ---- Written reviews: Pinterest-style masonry inside a scrollable box ----
+const reviewBox = document.querySelector("#reviewBox");
+const reviewFrame = document.querySelector("#reviewFrame");
+const masonry = document.querySelector("#masonry");
+const filterButtons = [...document.querySelectorAll("[data-filter]")];
+const reviewCards = [...masonry.querySelectorAll(".review-card")];
+let activeFilter = "all";
+let builtCols = 0;
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#039;");
-}
-
-function impactTags(review) {
-  const haystack = `${review.title} ${review.text} ${review.course}`.toLowerCase();
-  const tags = [];
-  if (/(clarity|clear|simple|understand|intuition|first principle|visual)/.test(haystack)) tags.push("clarity");
-  if (/(hands on|hands-on|coding|assignment|implemented|lab|practical)/.test(haystack)) tags.push("hands-on");
-  if (/(research|paper|publication|scientist|phd|arxiv)/.test(haystack)) tags.push("research");
-  if (/(production|deploy|system|scale|gpu|pipeline|industry|real-world|real world)/.test(haystack)) tags.push("production");
-  return [...new Set(tags)];
-}
-
-function reviewContent(review) {
-  if (review.text) return review.text;
-  if (review.title) return review.title;
-  if (review.hasVideo) return "";
-  return "Review entry included in the CSV export. No written testimonial text was provided in this row.";
-}
-
-function truncate(text, max = 620) {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max).trim()}...`;
-}
-
-function reviewBody(review) {
-  const content = reviewContent(review);
-  if (!content) return "";
-  if (content.length <= 620) return `<p>${escapeHtml(content)}</p>`;
-  return `
-    <p>${escapeHtml(truncate(content))}</p>
-    <details class="full-review">
-      <summary>Read full review</summary>
-      <p>${escapeHtml(content)}</p>
-    </details>
-  `;
-}
-
-function reviewVideo(review) {
-  if (!review.videoUrl) return "";
-  return `
-    <div class="video-wrap">
-      <video controls preload="metadata" playsinline>
-        <source src="${escapeHtml(review.videoUrl)}" type="video/mp4" />
-        Your browser does not support this video testimonial.
-      </video>
-    </div>
-  `;
-}
-
-function updateStats() {
-  const stats = dataset.stats || {};
-  document.querySelector("#totalReviews").textContent = stats.totalReviews ?? allReviews.length;
-  document.querySelector("#averageRating").textContent = (stats.averageRating ?? 0).toFixed
-    ? stats.averageRating.toFixed(2)
-    : stats.averageRating;
-  document.querySelector("#fiveStarReviews").textContent = stats.fiveStarReviews ?? "";
-  document.querySelector("#videoReviews").textContent = stats.videoReviews ?? "";
-}
-
-function setDataset(nextDataset) {
-  dataset = nextDataset || { stats: {}, reviews: [] };
-  allReviews = dataset.reviews || [];
-  writtenReviews = allReviews.filter((review) => review.text || review.title);
-  videoReviews = allReviews.filter((review) => review.videoUrl);
-}
-
-async function loadLiveDataset() {
-  try {
-    const response = await fetch("/api/reviews", { cache: "no-store" });
-    if (!response.ok) return;
-    const liveDataset = await response.json();
-    if (Array.isArray(liveDataset.reviews)) setDataset(liveDataset);
-  } catch {
-    // Keep the generated reviews-data.js fallback for local previews or API errors.
+// Every card is opened in a modal by an invisible button that covers it (links stay clickable).
+// Cards whose text is cut off also get a visible "Read full review" hint.
+function enhanceCard(card) {
+  const text = card.querySelector(".review-text");
+  if (!text) return;
+  if (!card.querySelector(".card-open")) {
+    const name = card.querySelector(".person-name")?.textContent.trim() || "learner";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "card-open";
+    open.setAttribute("aria-haspopup", "dialog");
+    open.setAttribute("aria-label", `Open full review by ${name}`);
+    open.addEventListener("click", () => openReview(card));
+    card.prepend(open);
+  }
+  const overflowing = text.scrollHeight > text.clientHeight + 1;
+  card.classList.toggle("is-clamped", overflowing);
+  let hint = card.querySelector(".read-hint");
+  if (overflowing && !hint) {
+    hint = document.createElement("span");
+    hint.className = "read-hint";
+    hint.setAttribute("aria-hidden", "true");
+    hint.textContent = "Read full review →";
+    text.after(hint);
+  } else if (!overflowing && hint) {
+    hint.remove();
   }
 }
 
-function renderThemes() {
-  const themes = themeDefinitions.map((theme) => ({
-    ...theme,
-    count: allReviews.filter((review) =>
-      theme.terms.some((term) => `${review.title} ${review.text} ${review.course}`.toLowerCase().includes(term)),
-    ).length,
-  }));
-  const max = Math.max(...themes.map((theme) => theme.count), 1);
-  themeBoard.innerHTML = themes
-    .map(
-      (theme) => `
-        <article class="theme-card">
-          <header>
-            <h3>${escapeHtml(theme.label)}</h3>
-            <strong>${theme.count}</strong>
-          </header>
-          <div class="meter" aria-hidden="true"><span style="width:${(theme.count / max) * 100}%"></span></div>
-          <p>${escapeHtml(theme.note)}</p>
-        </article>
-      `,
-    )
-    .join("");
+// ---- Modal (shared by written reviews and videos) ----
+const modal = document.querySelector("#reviewModal");
+const modalBody = document.querySelector("#modalBody");
+const modalCount = document.querySelector("#modalCount");
+const modalPrev = document.querySelector("#modalPrev");
+const modalNext = document.querySelector("#modalNext");
+let shownCards = [];
+let modalItems = []; // one function per entry, each returning the nodes to show
+let modalIndex = -1;
+
+function showModalItem(index) {
+  const build = modalItems[index];
+  if (!build) return;
+  modalIndex = index;
+  modalBody.replaceChildren(...build());
+  modalBody.scrollTop = 0;
+  modalCount.textContent = `${index + 1} of ${modalItems.length}`;
+  modalPrev.disabled = index === 0;
+  modalNext.disabled = index === modalItems.length - 1;
 }
 
-function renderReviews(filter = "all") {
-  const visible =
-    filter === "all"
-      ? writtenReviews
-      : writtenReviews.filter((review) => impactTags(review).includes(filter));
-
-  reviewGrid.innerHTML = visible
-    .map((review) => {
-      const meta = [review.role, review.company].filter(Boolean).join(" · ");
-      const avatar = review.avatar
-        ? `<img src="${escapeHtml(review.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
-        : escapeHtml(initials(review.name));
-      const tags = impactTags(review);
-      const ratingLabel = review.rating && review.rating > 0 ? `${review.rating} out of 5 stars` : "Rating not provided";
-      return `
-        <article class="review-card ${review.hasVideo && !review.text ? "video-only" : ""}">
-          <div>
-            <div class="card-head">
-              <span class="course-pill">${escapeHtml(review.course)}</span>
-              <span class="stars" aria-label="${escapeHtml(ratingLabel)}">${escapeHtml(stars(review.rating))}</span>
-            </div>
-            ${review.title ? `<h3 class="review-title">${escapeHtml(review.title)}</h3>` : ""}
-            ${reviewVideo(review)}
-            ${reviewBody(review)}
-            <div class="tag-row">
-              ${tags.map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join("")}
-            </div>
-          </div>
-          <footer class="review-person">
-            <span class="avatar">${avatar}</span>
-            <span>
-              <span class="person-name">${escapeHtml(review.name)}</span>
-              <span class="person-meta">${escapeHtml(meta || `Review #${review.id}`)}</span>
-            </span>
-          </footer>
-        </article>
-      `;
-    })
-    .join("");
+function openModal(items, index) {
+  if (typeof modal.showModal !== "function") return;
+  // Never two videos at once: pause the one in the featured player.
+  videoPlayer?.querySelector("video")?.pause();
+  modalItems = items;
+  showModalItem(index);
+  if (!modal.open) modal.showModal();
 }
 
-function renderVideoGallery() {
-  videoGallery.innerHTML = videoReviews
-    .map((review) => {
-      const meta = [review.role, review.company].filter(Boolean).join(" · ");
-      const avatar = review.avatar
-        ? `<img src="${escapeHtml(review.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer" />`
-        : escapeHtml(initials(review.name));
-      const ratingLabel = review.rating && review.rating > 0 ? `${review.rating} out of 5 stars` : "Rating not provided";
-      return `
-        <article class="video-card">
-          <div class="card-head">
-            <span class="course-pill">${escapeHtml(review.course)}</span>
-            <span class="stars" aria-label="${escapeHtml(ratingLabel)}">${escapeHtml(stars(review.rating))}</span>
-          </div>
-          ${reviewVideo(review)}
-          <footer class="review-person">
-            <span class="avatar">${avatar}</span>
-            <span>
-              <span class="person-name">${escapeHtml(review.name)}</span>
-              <span class="person-meta">${escapeHtml(meta || `Video review #${review.id}`)}</span>
-            </span>
-          </footer>
-        </article>
-      `;
-    })
-    .join("");
+function reviewNodes(card) {
+  const copy = card.cloneNode(true);
+  copy.querySelectorAll(".card-open, .read-hint").forEach((el) => el.remove());
+  return [...copy.children];
+}
+
+function openReview(card) {
+  openModal(shownCards.map((item) => () => reviewNodes(item)), shownCards.indexOf(card));
+}
+
+modalPrev.addEventListener("click", () => showModalItem(modalIndex - 1));
+modalNext.addEventListener("click", () => showModalItem(modalIndex + 1));
+document.querySelector("#modalClose").addEventListener("click", () => modal.close());
+// A click on the dimmed backdrop (the dialog element itself, outside its content) closes it.
+modal.addEventListener("click", (event) => {
+  if (event.target === modal) modal.close();
+});
+modal.addEventListener("keydown", (event) => {
+  if (event.key === "ArrowLeft") modalPrev.click();
+  if (event.key === "ArrowRight") modalNext.click();
+});
+// Emptying the body on close also stops any video that was playing.
+modal.addEventListener("close", () => modalBody.replaceChildren());
+
+function columnCount() {
+  return Number(getComputedStyle(reviewBox).getPropertyValue("--mcols")) || 1;
+}
+
+// Deal the cards (newest first) into columns, always onto the shortest one. Each column is
+// its own stack, so opening a card only moves the cards below it in that column.
+function buildMasonry() {
+  const count = columnCount();
+  const cols = Array.from({ length: count }, () => {
+    const col = document.createElement("div");
+    col.className = "masonry-col";
+    return col;
+  });
+  masonry.replaceChildren(...cols);
+  masonry.classList.add("is-built");
+  builtCols = count;
+  shownCards = reviewCards.filter(
+    (card) => activeFilter === "all" || (card.dataset.tags || "").split(" ").includes(activeFilter),
+  );
+  shownCards.forEach((card) => {
+    const shortest = cols.reduce((a, b) => (a.offsetHeight <= b.offsetHeight ? a : b));
+    shortest.append(card);
+    enhanceCard(card);
+  });
+  updateEnd();
+}
+
+function updateEnd() {
+  const atEnd = reviewBox.scrollTop + reviewBox.clientHeight >= reviewBox.scrollHeight - 8;
+  reviewFrame.classList.toggle("is-end", atEnd);
 }
 
 filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    filterButtons.forEach((item) => item.classList.remove("active"));
-    button.classList.add("active");
-    renderReviews(button.dataset.filter);
+    filterButtons.forEach((item) => {
+      item.classList.toggle("active", item === button);
+      item.setAttribute("aria-pressed", String(item === button));
+    });
+    activeFilter = button.dataset.filter;
+    buildMasonry();
+    reviewBox.scrollTo({ top: 0 });
   });
 });
 
-async function init() {
-  await loadLiveDataset();
-  updateStats();
-  renderThemes();
-  renderVideoGallery();
-  renderReviews();
+reviewBox.addEventListener("scroll", updateEnd, { passive: true });
+buildMasonry();
+
+// Web fonts change line breaks after first paint; lay out again once they load.
+document.fonts?.ready.then(buildMasonry);
+
+let resizeFrame = 0;
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(resizeFrame);
+  resizeFrame = requestAnimationFrame(() => {
+    if (columnCount() !== builtCols) buildMasonry();
+    else updateEnd();
+  });
+});
+
+// ---- Videos: featured player + up-next rail, then a grid; grid tiles open in the modal ----
+const videoData = (() => {
+  try {
+    return JSON.parse(document.querySelector("#videoData")?.textContent || "[]");
+  } catch {
+    return [];
+  }
+})();
+const videoPlayer = document.querySelector("#videoPlayer");
+const videoCaption = document.querySelector("#videoCaption");
+const videoRail = document.querySelector("#videoRail");
+const videoGrid = document.querySelector("#videoGrid");
+const videoToggle = document.querySelector("#videoToggle");
+
+function makeVideo(item, { autoplay = true } = {}) {
+  const video = document.createElement("video");
+  video.controls = true;
+  video.autoplay = autoplay;
+  video.playsInline = true;
+  video.preload = "metadata";
+  video.src = item.videoUrl;
+  if (item.poster) video.poster = item.poster;
+  video.setAttribute("aria-label", `Video review by ${item.name}`);
+  return video;
 }
 
-init();
+// Transcripts are rendered once, in the written-review cards; look the text up there.
+function transcriptFor(item) {
+  const card = reviewCards.find((c) => c.dataset.id && c.dataset.id === item.id);
+  return card?.querySelector(".review-text")?.textContent.trim() || "";
+}
+
+function videoNodes(item) {
+  const player = document.createElement("div");
+  player.className = "video-player";
+  player.append(makeVideo(item));
+  const caption = document.createElement("div");
+  caption.className = "video-caption";
+  caption.innerHTML = item.caption;
+  const nodes = [player, caption];
+  const text = transcriptFor(item);
+  if (text) {
+    const label = document.createElement("p");
+    label.className = "transcript-label";
+    label.textContent = "Transcript";
+    nodes.push(label);
+    const p = document.createElement("p");
+    p.className = "review-text";
+    p.textContent = text;
+    nodes.push(p);
+  }
+  return nodes;
+}
+
+function openVideo(index) {
+  openModal(videoData.map((item) => () => videoNodes(item)), index);
+}
+
+if (videoPlayer && videoData.length) {
+  const railItems = videoRail ? [...videoRail.querySelectorAll(".rail-item")] : [];
+  // slots[k] is the video index shown in rail slot k; featured is the one in the big player.
+  const slots = railItems.map((el) => Number(el.dataset.index));
+  let featured = 0;
+
+  const showCaption = () => {
+    const item = videoData[featured];
+    videoCaption.innerHTML = item.caption;
+    if (item.hasText) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "link-btn";
+      more.textContent = "Read transcript";
+      more.addEventListener("click", () => openVideo(featured));
+      videoCaption.append(more);
+    }
+  };
+
+  function onPlay(event) {
+    event.preventDefault();
+    videoPlayer.replaceChildren(makeVideo(videoData[featured]));
+  }
+
+  document.querySelector("#videoPlay")?.addEventListener("click", onPlay);
+  showCaption();
+
+  railItems.forEach((el, slot) => {
+    el.addEventListener("click", (event) => {
+      event.preventDefault();
+      // Swap places: the clicked video becomes the featured one, the old one takes its slot.
+      const next = slots[slot];
+      slots[slot] = featured;
+      featured = next;
+      showCaption();
+      videoPlayer.replaceChildren(makeVideo(videoData[featured]));
+      railItems.forEach((item, k) => fillRailItem(item, slots[k]));
+      videoPlayer.closest(".video-main").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  });
+
+  function fillRailItem(el, index) {
+    const item = videoData[index];
+    el.dataset.index = String(index);
+    el.href = item.videoUrl;
+    el.setAttribute("aria-label", `Play video review by ${item.name}`);
+    const img = el.querySelector("img");
+    if (img) img.src = item.thumb;
+    const holder = document.createElement("div");
+    holder.innerHTML = item.caption;
+    const text = el.querySelector(".rail-text");
+    text.replaceChildren(
+      Object.assign(document.createElement("strong"), { textContent: item.name }),
+      ...[...holder.querySelectorAll(".person-meta")],
+    );
+  }
+}
+
+if (videoGrid) {
+  videoGrid.querySelectorAll(".video-tile").forEach((tile) => {
+    tile.addEventListener("click", (event) => {
+      event.preventDefault();
+      openVideo(Number(tile.dataset.index));
+    });
+  });
+  const tiles = [...videoGrid.querySelectorAll(".video-tile")];
+  const initial = 6;
+  let expanded = false;
+  const renderTiles = () => {
+    tiles.forEach((tile, i) => {
+      tile.hidden = !expanded && i >= initial;
+    });
+    videoGrid.classList.remove("is-initial");
+    videoToggle.hidden = tiles.length <= initial;
+    videoToggle.setAttribute("aria-expanded", String(expanded));
+    videoToggle.textContent = expanded ? "Show fewer videos" : `See all ${videoData.length} videos`;
+  };
+  videoToggle.addEventListener("click", () => {
+    expanded = !expanded;
+    renderTiles();
+    if (expanded) focusCard(tiles[initial]);
+    else videoGrid.scrollIntoView({ block: "start" });
+  });
+  renderTiles();
+}
+
+// ---- Scroll-in reveal for the LinkedIn wall header (styles are in .js .reveal) ----
+const revealItems = [...document.querySelectorAll(".reveal")];
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: "0px 0px -8% 0px" },
+  );
+  revealItems.forEach((item) => observer.observe(item));
+  // Safety net: never leave the content hidden if the observer is throttled or blocked.
+  setTimeout(() => revealItems.forEach((item) => item.classList.add("is-visible")), 6000);
+} else {
+  revealItems.forEach((item) => item.classList.add("is-visible"));
+}
+
+// ---- LinkedIn wall: start loading the embeds only when the wall is about to be seen ----
+const wallFrame = document.querySelector(".wall-frame");
+function loadWallEmbeds() {
+  // Columns hidden at this screen width (display: none) are skipped and picked up on resize.
+  document.querySelectorAll(".wall-col").forEach((column) => {
+    if (column.offsetParent === null) return;
+    column.querySelectorAll("iframe[data-src]").forEach((frame) => {
+      frame.src = frame.dataset.src;
+      frame.removeAttribute("data-src");
+    });
+  });
+}
+
+if (wallFrame) {
+  let wallNear = false;
+  const wallObserver = "IntersectionObserver" in window
+    ? new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          wallNear = true;
+          loadWallEmbeds();
+          wallObserver.disconnect();
+        },
+        { rootMargin: "300px 0px" },
+      )
+    : null;
+  if (wallObserver) wallObserver.observe(wallFrame);
+  else {
+    wallNear = true;
+    loadWallEmbeds();
+  }
+  let wallResize = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(wallResize);
+    wallResize = requestAnimationFrame(() => wallNear && loadWallEmbeds());
+  });
+}
+
+// ---- Header: mobile menu and highlighting the section being read ----
+const siteNav = document.querySelector("#siteNav");
+const navToggle = document.querySelector("#navToggle");
+if (siteNav && navToggle) {
+  const setMenu = (open) => {
+    siteNav.classList.toggle("is-open", open);
+    navToggle.setAttribute("aria-expanded", String(open));
+    navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+  navToggle.addEventListener("click", () => setMenu(!siteNav.classList.contains("is-open")));
+  siteNav.querySelectorAll(".nav-links a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && siteNav.classList.contains("is-open")) {
+      setMenu(false);
+      navToggle.focus();
+    }
+  });
+  document.addEventListener("click", (event) => {
+    if (!siteNav.contains(event.target)) setMenu(false);
+  });
+
+  const spyLinks = [...siteNav.querySelectorAll('.nav-links a[href^="#"]')]
+    .map((link) => ({ link, target: document.querySelector(link.getAttribute("href")) }))
+    .filter((item) => item.target);
+  // Every section counts (not only the ones with a nav link), so a section without a link clears the highlight.
+  const spySections = [...document.querySelectorAll("main section[id], #impact")];
+  let spyFrame = 0;
+  const updateActive = () => {
+    spyFrame = 0;
+    const line = 140;
+    let currentSection = null;
+    spySections.forEach((section) => {
+      const rect = section.getBoundingClientRect();
+      if (rect.top <= line && rect.bottom > line) currentSection = section;
+    });
+    spyLinks.forEach((item) => {
+      const on = item.target === currentSection;
+      item.link.classList.toggle("is-active", on);
+      if (on) item.link.setAttribute("aria-current", "location");
+      else item.link.removeAttribute("aria-current");
+    });
+  };
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!spyFrame) spyFrame = requestAnimationFrame(updateActive);
+    },
+    { passive: true },
+  );
+  updateActive();
+}
